@@ -198,8 +198,10 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(760,32,16),new THREE.ShaderMat
 sky.renderOrder=-10;scene.add(sky);
 const starG=new THREE.BufferGeometry();{const n=COARSE?380:650,a=new Float32Array(n*3);for(let i=0;i<n;i++){const u=sr()*Math.PI*2,v=Math.acos(rr(.08,1));a[i*3]=Math.cos(u)*Math.sin(v)*700;a[i*3+1]=Math.cos(v)*700;a[i*3+2]=Math.sin(u)*Math.sin(v)*700}starG.setAttribute('position',new THREE.BufferAttribute(a,3))}
 const stars=new THREE.Points(starG,new THREE.PointsMaterial({color:0xfff8e8,size:COARSE?1.6:2,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false}));stars.renderOrder=-9;sky.add(stars);
-const moonTex=(()=>{const[c,g]=cv(128,128);let r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,250,225,.55)');r.addColorStop(.32,'rgba(220,225,255,.28)');r.addColorStop(1,'rgba(180,190,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);g.fillStyle='#fffbe8';g.beginPath();g.arc(64,64,17,0,7);g.fill();g.fillStyle='rgba(225,220,200,.6)';[[58,60,4],[70,70,3],[66,56,2]].forEach(p=>{g.beginPath();g.arc(p[0],p[1],p[2],0,7);g.fill()});return tex(c)})();
-const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex,transparent:true,depthWrite:false,fog:false,opacity:0}));moon.scale.set(150,150,1);moon.position.set(-.48,.5,-.72).normalize().multiplyScalar(680);moon.renderOrder=-8;sky.add(moon);
+const moonTex=(()=>{const[c,g]=cv(256,256);let r=g.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'rgba(255,252,235,1)');r.addColorStop(.2,'rgba(255,248,220,.9)');r.addColorStop(.3,'rgba(235,235,255,.45)');r.addColorStop(.6,'rgba(200,210,255,.14)');r.addColorStop(1,'rgba(180,190,255,0)');g.fillStyle=r;g.fillRect(0,0,256,256);g.fillStyle='#fffdf0';g.beginPath();g.arc(128,128,40,0,7);g.fill();g.fillStyle='rgba(232,226,200,.55)';[[116,118,8],[142,140,6],[134,108,4],[112,146,5]].forEach(p=>{g.beginPath();g.arc(p[0],p[1],p[2],0,7);g.fill()});return tex(c)})();
+const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex,transparent:true,depthWrite:false,fog:false,opacity:0,blending:THREE.AdditiveBlending}));moon.scale.set(190,190,1);moon.position.set(-.48,.5,-.72).normalize().multiplyScalar(680);moon.renderOrder=-8;sky.add(moon);
+const haloTex=(()=>{const[c,g]=cv(128,128);const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(220,225,255,.55)');r.addColorStop(.35,'rgba(170,185,255,.2)');r.addColorStop(1,'rgba(150,160,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return tex(c)})();
+const moonHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,transparent:true,depthWrite:false,fog:false,opacity:0,blending:THREE.AdditiveBlending}));moonHalo.scale.set(620,620,1);moonHalo.position.copy(moon.position);moonHalo.renderOrder=-8.5;sky.add(moonHalo);
 const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff2c8,transparent:true,depthWrite:false,fog:false,opacity:0,blending:THREE.AdditiveBlending}));sunSpr.scale.set(220,220,1);sunSpr.position.set(.45,.62,.55).normalize().multiplyScalar(680);sunSpr.renderOrder=-8;sky.add(sunSpr);
 // clouds: canvas-drawn cumulus billboards
 function cloudTex(k){const[c,g]=cv(256,128);const P=[];const n=6+k;for(let i=0;i<n;i++){const t=i/(n-1);P.push({x:34+t*188+rr(-8,8),y:86-Math.sin(t*Math.PI)*rr(22,36),r:rr(20,34)*(.7+Math.sin(t*Math.PI)*.5)})}
@@ -528,7 +530,7 @@ function applyDF(f){const n=1-f,dk=Math.max(0,1-Math.abs(f-.5)*2.4)*.8;
  scene.fog.color.copy(skyU.cHor.value);
  mix3(hemi.color,C(0x5a68b5),C(0xfff6e8),C(0xffc9b0),f,dk);mix3(hemi.groundColor,C(0x1c2650),C(0x9fcf7a),C(0x9a8a6a),f,dk);hemi.intensity=.85+.1*f;
  mix3(sun.color,C(0x8fa3ff),C(0xfff1d6),C(0xffa874),f,dk);sun.intensity=.75+1.0*f;sun.position.copy(MOON_DIR).lerp(SUN_DIR,f).normalize().multiplyScalar(100);
- stars.material.opacity=Math.max(0,Math.min(1,(.55-f)/.45));moon.material.opacity=Math.max(0,Math.min(1,(.6-f)/.4));sunSpr.material.opacity=f*.55;
+ stars.material.opacity=Math.max(0,Math.min(1,(.55-f)/.45));const mo=Math.max(0,Math.min(1,(.6-f)/.4))*(1-.85*WET);moon.material.opacity=mo;moonHalo.material.opacity=mo*.9;stars.material.opacity*=1-.9*WET;sunSpr.material.opacity=f*.55;
  cloudMats.forEach(m=>{mix3(m.color,C(0x56679e),C(0xffffff),C(0xffc8c0),f,dk);m.opacity=.85+.15*f});
  glassMats.forEach(m=>{m.emissiveIntensity=n*1.5;m.color.copy(C(0x23305e)).lerp(C(0xa9d3e8),f)});glows.material.opacity=n*.9;
  MAT.lamp.emissiveIntensity=n*.9;shadowMat.opacity=.1+.2*f;ff.material.opacity=n*.95;
@@ -537,19 +539,45 @@ function applyDF(f){const n=1-f,dk=Math.max(0,1-Math.abs(f-.5)*2.4)*.8;
  // interior
  IM.glass.color.copy(C(0x1a2758)).lerp(C(0xe4f4ff),f);IM.bulb.color.copy(C(0xffd27a)).lerp(C(0xfff4e0),f);IM.screen.color.copy(C(0x9d8bff)).lerp(C(0xc9bfff),f);
  fairyMat.color.copy(C(0xffffff)).lerp(C(0xd9cfc4),f);ihemi.intensity=.7+1.0*f;mix3(ihemi.color,C(0xffd7b8),C(0xfff3ec),C(0xffd0b0),f,dk);isun.intensity=1.2*f;ipl.forEach(l=>l.intensity=n*2.6);
- const h=new Date().getHours();birds.forEach(b=>b.visible=f>.5&&h<12);bflies.forEach(b=>b.visible=f>.5)}
+ if(WET>.001){const gc=C(0x2a3046).lerp(C(0x9aa3b2),f);[skyU.cTop,skyU.cMid,skyU.cHor].forEach(u=>u.value.lerp(gc,.6*WET));scene.fog.color.copy(skyU.cHor.value);hemi.intensity*=1-.25*WET;sun.intensity*=1-.65*WET;cloudMats.forEach(m=>m.color.lerp(C(0x7f8798).lerp(C(0x3a4058),1-f),.7*WET))}
+ const h=new Date().getHours();birds.forEach(b=>b.visible=f>.5&&h<12&&WET<.3);bflies.forEach(b=>b.visible=f>.5&&WET<.3)}
+// ---------- weather (visitor's own location) ----------
+const A={on:false};let WX='clear';const WXF=(/[?&]w=(rain|snow|clear)/.exec(location.search)||[])[1]||null;
+const PRE={rain:0,snow:0};
+const RN=COARSE?650:1300,rainG=new THREE.BufferGeometry(),rp=new Float32Array(RN*6),rv=new Float32Array(RN);
+for(let i=0;i<RN;i++){const x=(Math.random()-.5)*90,y=Math.random()*45,z=(Math.random()-.5)*90;rp.set([x,y,z,x+.12,y+1.3,z],i*6);rv[i]=38+Math.random()*14}
+rainG.setAttribute('position',new THREE.BufferAttribute(rp,3));
+const rain=new THREE.LineSegments(rainG,new THREE.LineBasicMaterial({color:0xc6d6ff,transparent:true,opacity:0,depthWrite:false}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);
+const SN=COARSE?700:1400,snowG=new THREE.BufferGeometry(),sp=new Float32Array(SN*3),sph=new Float32Array(SN);
+for(let i=0;i<SN;i++){sp.set([(Math.random()-.5)*90,Math.random()*45,(Math.random()-.5)*90],i*3);sph[i]=Math.random()*6.28}
+snowG.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const flakeTex=(()=>{const[c,g]=cv(32,32);const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.7)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return tex(c)})();
+const snow=new THREE.Points(snowG,new THREE.PointsMaterial({map:flakeTex,size:.55,transparent:true,opacity:0,depthWrite:false,color:0xffffff}));snow.frustumCulled=false;snow.visible=false;scene.add(snow);
+let WET=0;
+async function getWX(){if(WXF){WX=WXF;return}
+ let loc=null;for(const u of['https://ipapi.co/json/','https://ipwho.is/','https://get.geojs.io/v1/ip/geo.json']){try{const j=await(await fetch(u)).json();const la=parseFloat(j.latitude),lo=parseFloat(j.longitude);if(isFinite(la)&&isFinite(lo)&&(la||lo)){loc=[la,lo];break}}catch(e){}}
+ if(!loc)return;
+ try{const j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+loc[0].toFixed(3)+'&longitude='+loc[1].toFixed(3)+'&current=weather_code')).json();const c=j.current.weather_code;
+  WX=((c>=71&&c<=77)||c===85||c===86)?'snow':(((c>=51&&c<=67)||(c>=80&&c<=82)||c>=95)?'rain':'clear')}catch(e){}}
+getWX();setInterval(getWX,15*60*1000);
+function stepWX(dt){PRE.rain+=((WX==='rain'?1:0)-PRE.rain)*Math.min(1,dt*.6);PRE.snow+=((WX==='snow'?1:0)-PRE.snow)*Math.min(1,dt*.6);
+ const w=Math.max(PRE.rain,PRE.snow);if(Math.abs(w-WET)>.01){WET=w;lastDF=-1}raining=WX!=='clear';
+ rain.visible=PRE.rain>.01;snow.visible=PRE.snow>.01;
+ if(rain.visible){rain.material.opacity=.5*PRE.rain;rain.position.set(ctl.target.x,0,ctl.target.z);const a=rainG.attributes.position.array;for(let i=0;i<RN;i++){let y=a[i*6+1]-rv[i]*dt;if(y<0)y+=45;a[i*6+1]=y;a[i*6+4]=y+1.3}rainG.attributes.position.needsUpdate=true}
+ if(snow.visible){snow.material.opacity=.95*PRE.snow;snow.position.set(ctl.target.x,0,ctl.target.z);const a=snowG.attributes.position.array,t=clock.elapsedTime;for(let i=0;i<SN;i++){let y=a[i*3+1]-(2.2+(i%5)*.35)*dt;if(y<0)y+=45;a[i*3+1]=y;a[i*3]+=Math.sin(t*.8+sph[i])*dt*.6}snowG.attributes.position.needsUpdate=true}
+ if(A.ac&&A.rainN){A.rainN.g.gain.setTargetAtTime(A.on?PRE.rain*.16:0,A.ac.currentTime,.5)}}
 applyDF(DF);dnIcon();
 bDN.onclick=()=>{FORCE=(FORCE!==null?FORCE:autoDF())>=.5?0:1;dnIcon()};
 setInterval(dnIcon,30000);
 
 // ---------- audio ----------
-const A={on:false};let raining=false;
+let raining=false;
 function initAudio(){const ac=new(window.AudioContext||window.webkitAudioContext)();A.ac=ac;
  const master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);
  const dl=ac.createDelay(1);dl.delayTime.value=.32;const fb=ac.createGain();fb.gain.value=.38;const lp=ac.createBiquadFilter();lp.frequency.value=2200;dl.connect(lp);lp.connect(fb);fb.connect(dl);dl.connect(master);
  const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
  const noise=(f,q,type='bandpass')=>{const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const bf=ac.createBiquadFilter();bf.type=type;bf.frequency.value=f;bf.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(bf);bf.connect(g);g.connect(master);s.start();return{g,bf}};
- A.water=noise(900,.7);A.wind=noise(400,.5,'lowpass');
+ A.water=noise(900,.7);A.rainN=noise(2600,.25);A.wind=noise(400,.5,'lowpass');
  setInterval(()=>{if(!A.on)return;const t=ac.currentTime;const v=Math.random()<.35?.12:0;A.wind.g.gain.setTargetAtTime(v,t,2);A.wind.bf.frequency.setTargetAtTime(250+Math.random()*350,t,2)},6000);
  // crickets at night: single soft chirps, spaced out
  (function cr(){setTimeout(()=>{cr();if(!A.on||DF>.4||raining)return;const t=ac.currentTime;const f=4200+Math.random()*400;const pan=ac.createStereoPanner?ac.createStereoPanner():null;if(pan){pan.pan.value=Math.random()*1.6-.8;pan.connect(master)}
@@ -599,7 +627,7 @@ const tag=document.getElementById('tag');const clock=new THREE.Clock();const v=n
 const ffA=ffG.attributes.position;
 function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;U.time.value=t;
  const tgt=FORCE!==null?FORCE:autoDF();DF+=(tgt-DF)*Math.min(1,dt*1.6);if(Math.abs(tgt-DF)<.001)DF=tgt;if(Math.abs(DF-lastDF)>.002){applyDF(DF);lastDF=DF}
- streamMat.uniforms.uTime.value=t;fountMat.uniforms.uTime.value=t;
+ stepWX(dt);streamMat.uniforms.uTime.value=t;fountMat.uniforms.uTime.value=t;
  if(!inside){if(fly){const k=Math.min(1,dt*2.5);off.copy(cam.position).sub(ctl.target);ctl.target.lerp(fly.t,k);const L=off.length();off.setLength(L+(fly.d-L)*k);cam.position.copy(ctl.target).add(off);if(ctl.target.distanceTo(fly.t)<.08&&Math.abs(L-fly.d)<.3){const r=fly.r;fly=null;openCard(r)}}
   const bx=ctl.target.x,bz=ctl.target.z;ctl.target.x=Math.max(-60,Math.min(60,ctl.target.x));ctl.target.z=Math.max(-70,Math.min(55,ctl.target.z));ctl.target.y=0;cam.position.x+=ctl.target.x-bx;cam.position.z+=ctl.target.z-bz;ctl.update();
   sky.position.copy(cam.position);
