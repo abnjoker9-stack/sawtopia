@@ -35,7 +35,7 @@ canvas{display:block}
 <div id="load"><b>SawTopia</b><span>loading the village…</span></div>
 <div id="top"><div id="title">SawTopia</div><div id="right"><button class="ib off" id="bMusic" title="Music">🎵</button><button class="ib" id="bWx" title="Weather">☀️</button></div></div>
 <button class="ib" id="back">⬅</button>
-<div id="tag">SaW 💗</div>
+<div id="tag">𝖲𝖺𝖶  ౨ৎ ˚₊‧</div>
 <div id="hint">Tap a house 🏡 · drag to move · pinch to zoom</div>
 <a id="sub" href="https://www.youtube.com/" target="_blank" rel="noopener">▶ Subscribe</a>
 <div id="card"><h2 id="cName"></h2><p id="cStory"></p><div class="row"><button class="btn pink" id="cEnter">Enter house</button><button class="btn light" id="cClose">Close</button></div></div>
@@ -51,7 +51,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
 // ---------- residents (edit this list to add houses) ----------
 const RESIDENTS=[
- {name:'SaW',plot:'L4',color:0xf2c4c4,roof:0xe8a3a8,story:'Founder of SawTopia. Built the very first house here and lives with her fluffy white dog. Loves games, cute things and building cozy homes.'}
+ {name:'𝖲𝖺𝖶  ౨ৎ ˚₊‧',plot:'L4',color:0xf2c4c4,roof:0xe8a3a8,story:'Founder of SawTopia. Built the very first house here and lives with her fluffy white dog. Loves games, cute things and building cozy homes.'}
 ];
 
 // ---------- renderer / scene ----------
@@ -64,7 +64,7 @@ const asp=innerWidth/innerHeight;let fr=34;
 const cam=new THREE.OrthographicCamera(-fr*asp,fr*asp,fr,-fr,-200,400);
 cam.position.set(60,70,60);cam.zoom=asp<1?1.25:1.6;cam.updateProjectionMatrix();
 const ctl=new OrbitControls(cam,R.domElement);
-ctl.target.set(-4,0,-14);ctl.enableDamping=true;ctl.screenSpacePanning=false;
+ctl.target.set(-4,0,-14);ctl.enableDamping=true;ctl.dampingFactor=0.045;ctl.panSpeed=0.75;ctl.rotateSpeed=0.45;ctl.zoomSpeed=0.7;ctl.screenSpacePanning=false;
 ctl.minPolarAngle=0.55;ctl.maxPolarAngle=1.05;ctl.minZoom=0.7;ctl.maxZoom=5;
 ctl.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE};
 ctl.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};
@@ -263,7 +263,7 @@ R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-dow
  mv.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mv,inside?icam:cam);
  if(inside)return;const hit=ray.intersectObjects(clickables,true)[0];if(hit){const g=hit.object.userData.house;openCard(g.userData.res)}else closeCard()});
 let cur=null;const card=document.getElementById('card');
-function openCard(r){cur=r;document.getElementById('cName').textContent=r.name+' 💗';document.getElementById('cStory').textContent=r.story;card.classList.add('show');document.getElementById('hint').style.opacity=0;document.getElementById('sub').style.display='none'}
+function openCard(r){cur=r;document.getElementById('cName').textContent=r.name;document.getElementById('cStory').textContent=r.story;card.classList.add('show');document.getElementById('hint').style.opacity=0;document.getElementById('sub').style.display='none'}
 function closeCard(){card.classList.remove('show');document.getElementById('sub').style.display=''}
 document.getElementById('cClose').onclick=closeCard;
 
