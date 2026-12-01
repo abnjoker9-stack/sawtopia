@@ -284,9 +284,9 @@ function initAudio(){const ac=new(window.AudioContext||window.webkitAudioContext
    step++}
   setTimeout(tick,DF<.5?620:430)}
  tick();
- // crickets at night: short bursts, then quiet
- let crUntil=0;function crSched(){const now=performance.now();crUntil=now+3000+Math.random()*4000;setTimeout(crSched,18000+Math.random()*22000)}crSched();
- setInterval(()=>{if(!A.on||DF>.4||raining||performance.now()>crUntil)return;const t=ac.currentTime;for(let k=0;k<3;k++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=4300+Math.random()*300;o.connect(g);g.connect(master);const tt=t+k*.07;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.025,tt+.01);g.gain.linearRampToValueAtTime(0,tt+.05);o.start(tt);o.stop(tt+.06)}},420);
+ // crickets at night: single soft chirps, spaced out
+ (function cr(){setTimeout(()=>{cr();if(!A.on||DF>.4||raining)return;const t=ac.currentTime;const f=4200+Math.random()*400;const pan=ac.createStereoPanner?ac.createStereoPanner():null;if(pan){pan.pan.value=Math.random()*1.6-.8;pan.connect(master)}
+  for(let k=0;k<3;k++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(pan||master);const tt=t+k*.06;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.009,tt+.01);g.gain.linearRampToValueAtTime(0,tt+.045);o.start(tt);o.stop(tt+.05)}},2500+Math.random()*6000)})();
  // bird chirps in the morning
  (function bs(){const hr=new Date().getHours(),morn=hr>=5&&hr<12;setTimeout(()=>{bs();if(!A.on||!(DF>.5)||raining)return;const t0=ac.currentTime;const n=3+Math.floor(Math.random()*4);const base=3200+Math.random()*600;
   for(let k=0;k<n;k++){const tt=t0+k*(.11+Math.random()*.06);const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=base*1.1;bp.Q.value=1.2;o.type='triangle';o2.type='sine';
