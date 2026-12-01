@@ -268,7 +268,7 @@ function initAudio(){const ac=new(window.AudioContext||window.webkitAudioContext
  const dayScale=[0,2,4,7,9,12,14,16],nightScale=[0,3,5,7,10,12];
  let step=0;
  function note(freq,t,dur,vol){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='triangle';o.frequency.value=freq;o2.frequency.value=freq*2;const g2=ac.createGain();g2.gain.value=.15;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(mus);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o2.start(t);o.stop(t+dur+.1);o2.stop(t+dur+.1)}
- function tick(){if(A.on){const t=ac.currentTime+.05,night=DF<.5;const sc=night?nightScale:dayScale;const base=night?196:261.6;
+ function tick(){if(A.on&&DF<.5){const t=ac.currentTime+.05,night=DF<.5;const sc=night?nightScale:dayScale;const base=night?196:261.6;
    if(step%(night?3:2)===0){const n=sc[Math.floor(Math.random()*sc.length)];note(base*Math.pow(2,n/12),t,night?3.2:1.8,night?.16:.14)}
    if(step%8===0){note(base/2*Math.pow(2,(night?[0,5,3,7]:[0,9,5,7])[(step/8)%4]/12),t,night?6:4,.12)}
    step++}
@@ -281,6 +281,7 @@ function initAudio(){const ac=new(window.AudioContext||window.webkitAudioContext
  (function bs(){setTimeout(()=>{bs();if(!A.on||!(DF>.5)||raining)return;const t=ac.currentTime;for(let k=0;k<2+Math.floor(Math.random()*3);k++){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';const tt=t+k*.14;o.frequency.setValueAtTime(2600,tt);o.frequency.exponentialRampToValueAtTime(4200,tt+.08);o.connect(g);g.connect(master);g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.05,tt+.01);g.gain.linearRampToValueAtTime(0,tt+.1);o.start(tt);o.stop(tt+.12)}},15000+Math.random()*30000)})();
  // duck quacks near stream
  A.quack=()=>{const t=ac.currentTime;const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(420,t);o.frequency.linearRampToValueAtTime(300,t+.18);f.type='bandpass';f.frequency.value=1100;f.Q.value=3;o.connect(f);f.connect(g);g.connect(master);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(A.near*.18,t+.02);g.gain.linearRampToValueAtTime(0,t+.2);o.start(t);o.stop(t+.22)};
+ const dayA=new Audio('day.mp3');dayA.loop=true;dayA.preload='none';dayA.volume=0;A.dayA=dayA;let dv=0;setInterval(()=>{const want=(A.on&&DF>=.5)?(raining?.35:.55):0;dv+=(want-dv)*.08;if(Math.abs(want-dv)<.005)dv=want;dayA.volume=Math.max(0,Math.min(1,dv));if(dv>0&&dayA.paused)dayA.play().catch(()=>{});if(dv===0&&!dayA.paused)dayA.pause()},100);
  A.update=()=>{const t=ac.currentTime;A.mus.gain.setTargetAtTime(A.on?.9:0,t,.5);A.rain.g.gain.setTargetAtTime(A.on&&raining?.1:0,t,1)};
  A.update()}
 document.getElementById('bMusic').onclick=e=>{if(!A.ac)initAudio();A.on=!A.on;if(A.ac.state==='suspended')A.ac.resume();e.currentTarget.classList.toggle('off',!A.on);A.update()};
