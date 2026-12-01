@@ -97,7 +97,10 @@ const RESIDENTS=[
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const Q=COARSE?.55:1;
 const qs=new URLSearchParams(location.search);
-let FORCE=qs.get('t')==='day'?1:(qs.get('t')==='night'?0:null);
+if(qs.get('owner')==='sawtopia'){try{localStorage.setItem('sawOwner','1')}catch(e){}}
+if(qs.get('owner')==='off'){try{localStorage.removeItem('sawOwner')}catch(e){}}
+const OWNER=(()=>{try{return localStorage.getItem('sawOwner')==='1'}catch(e){return false}})();
+let FORCE=!OWNER?null:(qs.get('t')==='day'?1:(qs.get('t')==='night'?0:null));
 
 // ---------- renderer / scene ----------
 let R;try{R=new THREE.WebGLRenderer({antialias:!COARSE,powerPreference:'high-performance'});}catch(e){document.querySelector('#load span').textContent='Your browser needs WebGL to show the village';throw e;}
@@ -132,6 +135,15 @@ vec4 swp=modelMatrix*mvPosition;float swa=${amp.toFixed(3)}*max(swp.y-${base.toF
 swp.x+=sin(uTime*1.25+swp.x*.13+swp.z*.09)*swa;swp.z+=cos(uTime*.95+swp.z*.12+swp.x*.05)*swa*.6;
 mvPosition=viewMatrix*swp;gl_Position=projectionMatrix*mvPosition;`)};
  mat.customProgramCacheKey=()=>'sw'+amp+'_'+base;return mat}
+
+const SURF={uWet:{value:0},uSnow:{value:0},uDay:{value:1}};
+function surfPatch(m){if(m.userData.surf)return;m.userData.surf=1;const prev=m.onBeforeCompile;const pk=m.customProgramCacheKey;
+ m.onBeforeCompile=(sh,r)=>{if(prev&&prev!==THREE.Material.prototype.onBeforeCompile)prev(sh,r);sh.uniforms.uWet=SURF.uWet;sh.uniforms.uSnow=SURF.uSnow;sh.uniforms.uDay=SURF.uDay;
+  sh.fragmentShader='uniform float uWet,uSnow,uDay;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`{vec3 wN=inverseTransformDirection(normal,viewMatrix);float up=smoothstep(.3,.8,wN.y);
+outgoingLight*=1.0-.3*uWet;outgoingLight+=uWet*up*.07*mix(vec3(.25,.3,.5),vec3(.8,.85,1.0),uDay);
+vec3 sn=mix(vec3(.42,.5,.78),vec3(.95,.97,1.0),uDay);outgoingLight=mix(outgoingLight,sn*(.85+.15*up)+totalEmissiveRadiance*.5,up*uSnow);}
+#include <opaque_fragment>`)};
+ m.customProgramCacheKey=()=>(pk?pk.call(m):'')+'_surf'}
 
 // ---------- helpers ----------
 let seed=7;const sr=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
@@ -273,7 +285,7 @@ for(let z=96;z>56;z-=1.2)for(const s of[-1,1])if(sr()<.6)step(s*rr(4.3,4.8),z,.6
 
 // ---------- stream ----------
 const waterMat=(scale,cd,cn,edge)=>new THREE.ShaderMaterial({fog:true,
- uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uTime:{value:0},uNight:{value:0},uEdge:{value:edge},uScale:{value:scale},cDay:{value:new THREE.Color(cd)},cNight:{value:new THREE.Color(cn)}}]),
+ uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uTime:{value:0},uNight:{value:0},uEdge:{value:edge},uRain:{value:0},uScale:{value:scale},cDay:{value:new THREE.Color(cd)},cNight:{value:new THREE.Color(cn)}}]),
  vertexShader:`#include <common>
 #include <fog_pars_vertex>
 varying vec2 vUv;void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;
@@ -281,13 +293,14 @@ varying vec2 vUv;void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(positio
 }`,
  fragmentShader:`#include <common>
 #include <fog_pars_fragment>
-uniform float uTime,uNight,uEdge;uniform vec2 uScale;uniform vec3 cDay,cNight;varying vec2 vUv;
+uniform float uTime,uNight,uEdge,uRain;uniform vec2 uScale;uniform vec3 cDay,cNight;varying vec2 vUv;
 void main(){vec2 p=vUv*uScale;vec3 c=mix(cDay,cNight,uNight);
 float r=sin(p.y*1.7-uTime*1.6+sin(p.x*6.0+p.y*.3)*1.5)*.5+.5;c*=.9+.14*r;
 float s=sin(p.y*5.3-uTime*2.3+p.x*9.0)*sin(p.x*23.0+uTime*1.1-p.y*2.1);s=smoothstep(.86,.97,s);
 c+=s*mix(vec3(1.0),vec3(.6,.7,1.0),uNight)*(1.0-.35*uNight);
 float e=abs(vUv.x-.5)*2.0;c=mix(c,c*.72,e*e*e*uEdge);
 c+=uNight*.08*vec3(.5,.6,1.0)*(1.0-e);
+if(uRain>.01){vec2 q=vec2(vUv.x*uScale.x*3.0,p.y*.9);for(int k=0;k<2;k++){vec2 qq=q+float(k)*vec2(.37,.61);vec2 id=floor(qq);vec2 f=fract(qq)-.5;float h=fract(sin(dot(id,vec2(12.9898,78.233))+float(k)*7.1)*43758.5453);float ph=fract(uTime*.9+h);float d=length(f+vec2(h-.5,fract(h*7.3)-.5)*.4);float ring=smoothstep(.035,0.0,abs(d-ph*.42))*(1.0-ph);c+=ring*uRain*.45*mix(vec3(1.0),vec3(.6,.7,1.0),uNight);}c*=1.0-.12*uRain;}
 gl_FragColor=vec4(c,1.0);
 #include <colorspace_fragment>
 #include <fog_fragment>
@@ -521,16 +534,17 @@ const C=h=>new THREE.Color(h);
 const SKY={day:[C(0x3f8fdb),C(0x8ec7f0),C(0xe6f4f7)],dusk:[C(0x5b6db5),C(0xf2a9a2),C(0xffd5a6)],night:[C(0x0b1236),C(0x1e2866),C(0x3b3f80)]};
 const tc=new THREE.Color();
 function mix3(out,n,d,s,f,dk){return out.copy(n).lerp(d,f).lerp(s,dk)}
-function autoDF(){const d=new Date(),h=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};return ss(5.5,6.5,h)*(1-ss(17.5,18.5,h))}
+let SUNT=null,COVER=20,OVC=0;
+function autoDF(){if(SUNT){const now=Date.now(),H=36e5;const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};let best=0;for(let k=0;k<SUNT.r.length;k++){const r=SUNT.r[k],e=SUNT.s[k];best=Math.max(best,ss(r-.5*H,r+.6*H,now)*(1-ss(e-.6*H,e+.5*H,now)))}return best}const d=new Date(),h=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};return ss(5.5,6.5,h)*(1-ss(17.5,18.5,h))}
 let DF=FORCE!==null?FORCE:autoDF(),lastDF=-1;
-const bDN=document.getElementById('bDN');
+const bDN=document.getElementById('bDN');if(!OWNER)bDN.style.display='none';
 function dnIcon(){bDN.textContent=(FORCE!==null?FORCE:autoDF())>=.5?'🌙':'☀️';bDN.title=bDN.textContent==='🌙'?'Switch to night':'Switch to day'}
 function applyDF(f){const n=1-f,dk=Math.max(0,1-Math.abs(f-.5)*2.4)*.8;
  for(let i=0;i<3;i++)mix3([skyU.cTop,skyU.cMid,skyU.cHor][i].value,SKY.night[i],SKY.day[i],SKY.dusk[i],f,dk);
  scene.fog.color.copy(skyU.cHor.value);
  mix3(hemi.color,C(0x5a68b5),C(0xfff6e8),C(0xffc9b0),f,dk);mix3(hemi.groundColor,C(0x1c2650),C(0x9fcf7a),C(0x9a8a6a),f,dk);hemi.intensity=.85+.1*f;
  mix3(sun.color,C(0x8fa3ff),C(0xfff1d6),C(0xffa874),f,dk);sun.intensity=.75+1.0*f;sun.position.copy(MOON_DIR).lerp(SUN_DIR,f).normalize().multiplyScalar(100);
- stars.material.opacity=Math.max(0,Math.min(1,(.55-f)/.45));const mo=Math.max(0,Math.min(1,(.6-f)/.4))*(1-.85*WET);moon.material.opacity=mo;moonHalo.material.opacity=mo*.9;stars.material.opacity*=1-.9*WET;sunSpr.material.opacity=f*.55;
+ stars.material.opacity=Math.max(0,Math.min(1,(.55-f)/.45));const mo=Math.max(0,Math.min(1,(.6-f)/.4))*(1-.85*OVC);moon.material.opacity=mo;moonHalo.material.opacity=mo*.9;stars.material.opacity*=1-.9*OVC;SURF.uDay.value=f;sunSpr.material.opacity=f*.55;
  cloudMats.forEach(m=>{mix3(m.color,C(0x56679e),C(0xffffff),C(0xffc8c0),f,dk);m.opacity=.85+.15*f});
  glassMats.forEach(m=>{m.emissiveIntensity=n*1.5;m.color.copy(C(0x23305e)).lerp(C(0xa9d3e8),f)});glows.material.opacity=n*.9;
  MAT.lamp.emissiveIntensity=n*.9;shadowMat.opacity=.1+.2*f;ff.material.opacity=n*.95;
@@ -542,7 +556,7 @@ function applyDF(f){const n=1-f,dk=Math.max(0,1-Math.abs(f-.5)*2.4)*.8;
  if(WET>.001){const gc=C(0x2a3046).lerp(C(0x9aa3b2),f);[skyU.cTop,skyU.cMid,skyU.cHor].forEach(u=>u.value.lerp(gc,.6*WET));scene.fog.color.copy(skyU.cHor.value);hemi.intensity*=1-.25*WET;sun.intensity*=1-.65*WET;cloudMats.forEach(m=>m.color.lerp(C(0x7f8798).lerp(C(0x3a4058),1-f),.7*WET))}
  const h=new Date().getHours();birds.forEach(b=>b.visible=f>.5&&h<12&&WET<.3);bflies.forEach(b=>b.visible=f>.5&&WET<.3)}
 // ---------- weather (visitor's own location) ----------
-const A={on:false};let WX='clear';const WXF=(/[?&]w=(rain|snow|clear)/.exec(location.search)||[])[1]||null;
+const A={on:false};let WX='clear';const WXF=(/[?&]w=(rain|snow|clear)/.exec(location.search)||[])[1]||null;if(OWNER&&WXF)WX=WXF;
 const PRE={rain:0,snow:0};
 const RN=COARSE?650:1300,rainG=new THREE.BufferGeometry(),rp=new Float32Array(RN*6),rv=new Float32Array(RN);
 for(let i=0;i<RN;i++){const x=(Math.random()-.5)*90,y=Math.random()*45,z=(Math.random()-.5)*90;rp.set([x,y,z,x+.12,y+1.3,z],i*6);rv[i]=38+Math.random()*14}
@@ -554,18 +568,34 @@ snowG.setAttribute('position',new THREE.BufferAttribute(sp,3));
 const flakeTex=(()=>{const[c,g]=cv(32,32);const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.7)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return tex(c)})();
 const snow=new THREE.Points(snowG,new THREE.PointsMaterial({map:flakeTex,size:.55,transparent:true,opacity:0,depthWrite:false,color:0xffffff}));snow.frustumCulled=false;snow.visible=false;scene.add(snow);
 let WET=0;
-async function getWX(){if(WXF){WX=WXF;return}
+async function getWX(){
  let loc=null;for(const u of['https://ipapi.co/json/','https://ipwho.is/','https://get.geojs.io/v1/ip/geo.json']){try{const j=await(await fetch(u)).json();const la=parseFloat(j.latitude),lo=parseFloat(j.longitude);if(isFinite(la)&&isFinite(lo)&&(la||lo)){loc=[la,lo];break}}catch(e){}}
- if(!loc)return;
- try{const j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+loc[0].toFixed(3)+'&longitude='+loc[1].toFixed(3)+'&current=weather_code')).json();const c=j.current.weather_code;
-  WX=((c>=71&&c<=77)||c===85||c===86)?'snow':(((c>=51&&c<=67)||(c>=80&&c<=82)||c>=95)?'rain':'clear')}catch(e){}}
+ if(loc){try{const j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+loc[0].toFixed(3)+'&longitude='+loc[1].toFixed(3)+'&current=weather_code,cloud_cover&daily=sunrise,sunset&timezone=auto&forecast_days=2')).json();
+  const c=j.current.weather_code;COVER=j.current.cloud_cover??(c>=3?90:c>=1?45:10);
+  WX=((c>=71&&c<=77)||c===85||c===86)?'snow':(((c>=51&&c<=67)||(c>=80&&c<=82)||c>=95)?'rain':'clear');if(c===3||c===45||c===48)COVER=Math.max(COVER,85);
+  const off=j.utc_offset_seconds||0;const ep=x=>Date.parse(x+':00Z')-off*1000;SUNT={r:j.daily.sunrise.map(ep),s:j.daily.sunset.map(ep)}}catch(e){}}
+ if(OWNER&&WXF){WX=WXF;COVER=WXF==='clear'?15:100}}
 getWX();setInterval(getWX,15*60*1000);
+const RINGS=[];{const rg=new THREE.RingGeometry(.06,.11,14);rg.rotateX(-Math.PI/2);for(let i=0;i<(COARSE?24:48);i++){const m=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0xdfe8ff,transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.userData.t=Math.random();scene.add(m);RINGS.push(m)}}
 function stepWX(dt){PRE.rain+=((WX==='rain'?1:0)-PRE.rain)*Math.min(1,dt*.6);PRE.snow+=((WX==='snow'?1:0)-PRE.snow)*Math.min(1,dt*.6);
- const w=Math.max(PRE.rain,PRE.snow);if(Math.abs(w-WET)>.01){WET=w;lastDF=-1}raining=WX!=='clear';
+ const ovT=Math.max(WX==='clear'?0:1,Math.min(1,Math.max(0,(COVER-60)/35)));OVC+=(ovT-OVC)*Math.min(1,dt*.5);
+ const w=Math.max(PRE.rain,PRE.snow,OVC*.8);if(Math.abs(w-WET)>.01){WET=w;lastDF=-1}raining=WX!=='clear';
+ // surfaces: wet fast, dries slowly; snow builds up and melts slowly
+ SURF.uWet.value+=((WX==='rain'?1:0)-SURF.uWet.value)*Math.min(1,dt*(WX==='rain'?.25:.02));
+ if(SURF.uSnow.value===0&&WX==='snow'&&clock.elapsedTime<5)SURF.uSnow.value=.6;
+ SURF.uSnow.value+=((WX==='snow'?1:0)-SURF.uSnow.value)*Math.min(1,dt*(WX==='snow'?.03:.01));if(SURF.uSnow.value<.002)SURF.uSnow.value=0;
+ streamMat.uniforms.uRain.value=PRE.rain;fountMat.uniforms.uRain.value=PRE.rain;
+ // cloud amount follows cloud cover
+ const showN=Math.round(clouds.length*Math.max(.3,Math.min(1,COVER/70+OVC)));clouds.forEach((c,i)=>{c.visible=i<showN});
  rain.visible=PRE.rain>.01;snow.visible=PRE.snow>.01;
- if(rain.visible){rain.material.opacity=.5*PRE.rain;rain.position.set(ctl.target.x,0,ctl.target.z);const a=rainG.attributes.position.array;for(let i=0;i<RN;i++){let y=a[i*6+1]-rv[i]*dt;if(y<0)y+=45;a[i*6+1]=y;a[i*6+4]=y+1.3}rainG.attributes.position.needsUpdate=true}
+ if(rain.visible){rain.material.opacity=.5*PRE.rain;rain.position.set(ctl.target.x,0,ctl.target.z);const a=rainG.attributes.position.array;for(let i=0;i<RN;i++){let y=a[i*6+1]-rv[i]*dt;if(y<0)y+=45;a[i*6+1]=y;a[i*6+4]=y+1.3}rainG.attributes.position.needsUpdate=true;
+  RINGS.forEach(m=>{const u=m.userData;u.t+=dt*2.2;if(u.t>1){u.t=0;m.position.set(ctl.target.x+(Math.random()-.5)*36,.07,ctl.target.z+(Math.random()-.5)*36);m.visible=true}const k=u.t;m.scale.setScalar(1+k*3.5);m.material.opacity=(1-k)*.55*PRE.rain})}
+ else RINGS.forEach(m=>m.visible=false);
  if(snow.visible){snow.material.opacity=.95*PRE.snow;snow.position.set(ctl.target.x,0,ctl.target.z);const a=snowG.attributes.position.array,t=clock.elapsedTime;for(let i=0;i<SN;i++){let y=a[i*3+1]-(2.2+(i%5)*.35)*dt;if(y<0)y+=45;a[i*3+1]=y;a[i*3]+=Math.sin(t*.8+sph[i])*dt*.6}snowG.attributes.position.needsUpdate=true}
- if(A.ac&&A.rainN){A.rainN.g.gain.setTargetAtTime(A.on?PRE.rain*.16:0,A.ac.currentTime,.5)}}
+ if(A.ac&&A.rainN){A.rainN.g.gain.setTargetAtTime(A.on?PRE.rain*.07:0,A.ac.currentTime,.5)}
+ // plip-plop drops on water
+ if(A.ac&&A.on&&PRE.rain>.3&&(A.near||0)>.12&&Math.random()<dt*7){const ac=A.ac,t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();const f=500+Math.random()*900;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.9,t+.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05*A.near*PRE.rain,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+.09);o.connect(g);g.connect(A.out||ac.destination);o.start(t);o.stop(t+.1)}}
+{const inM=new Set();iscene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>inM.add(m))});scene.traverse(o=>{if(o.isMesh||o.isInstancedMesh){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m&&m.isMeshToonMaterial&&!inM.has(m))surfPatch(m)})}})}
 applyDF(DF);dnIcon();
 bDN.onclick=()=>{FORCE=(FORCE!==null?FORCE:autoDF())>=.5?0:1;dnIcon()};
 setInterval(dnIcon,30000);
@@ -577,7 +607,7 @@ function initAudio(){const ac=new(window.AudioContext||window.webkitAudioContext
  const dl=ac.createDelay(1);dl.delayTime.value=.32;const fb=ac.createGain();fb.gain.value=.38;const lp=ac.createBiquadFilter();lp.frequency.value=2200;dl.connect(lp);lp.connect(fb);fb.connect(dl);dl.connect(master);
  const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
  const noise=(f,q,type='bandpass')=>{const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const bf=ac.createBiquadFilter();bf.type=type;bf.frequency.value=f;bf.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(bf);bf.connect(g);g.connect(master);s.start();return{g,bf}};
- A.water=noise(900,.7);A.rainN=noise(2600,.25);A.wind=noise(400,.5,'lowpass');
+ A.out=master;A.water=noise(900,.7);A.rainN=noise(2600,.25);A.wind=noise(400,.5,'lowpass');
  setInterval(()=>{if(!A.on)return;const t=ac.currentTime;const v=Math.random()<.35?.12:0;A.wind.g.gain.setTargetAtTime(v,t,2);A.wind.bf.frequency.setTargetAtTime(250+Math.random()*350,t,2)},6000);
  // crickets at night: single soft chirps, spaced out
  (function cr(){setTimeout(()=>{cr();if(!A.on||DF>.4||raining)return;const t=ac.currentTime;const f=4200+Math.random()*400;const pan=ac.createStereoPanner?ac.createStereoPanner():null;if(pan){pan.pan.value=Math.random()*1.6-.8;pan.connect(master)}
@@ -631,7 +661,7 @@ function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;U.ti
  if(!inside){if(fly){const k=Math.min(1,dt*2.5);off.copy(cam.position).sub(ctl.target);ctl.target.lerp(fly.t,k);const L=off.length();off.setLength(L+(fly.d-L)*k);cam.position.copy(ctl.target).add(off);if(ctl.target.distanceTo(fly.t)<.08&&Math.abs(L-fly.d)<.3){const r=fly.r;fly=null;openCard(r)}}
   const bx=ctl.target.x,bz=ctl.target.z;ctl.target.x=Math.max(-60,Math.min(60,ctl.target.x));ctl.target.z=Math.max(-70,Math.min(55,ctl.target.z));ctl.target.y=0;cam.position.x+=ctl.target.x-bx;cam.position.z+=ctl.target.z-bz;ctl.update();
   sky.position.copy(cam.position);
-  clouds.forEach(c=>{const u=c.userData;u.a+=dt*.0035;c.position.set(Math.cos(u.a)*u.rad-13,u.y,Math.sin(u.a)*u.rad-22)});
+  clouds.forEach(c=>{const u=c.userData;u.a+=dt*.011;c.position.set(Math.cos(u.a)*u.rad-13,u.y,Math.sin(u.a)*u.rad-22)});
   jet.scale.y=1+Math.sin(t*9)*.12;spill.material.opacity=.4+Math.sin(t*4)*.05;
   ducks.forEach((d,i)=>{d.g.position.y=.15+Math.sin(t*2+i)*.05;d.g.position.z=d.z0+Math.sin(t*.25)*6;d.g.position.x=SX(d.g.position.z)+Math.sin(t+i)*.3;d.g.rotation.y=Math.cos(t*.25)>0?-Math.PI/2:Math.PI/2;d.g.rotation.z=Math.sin(t*2+i)*.06});
   bflies.forEach(b=>{if(!b.visible)return;const u=b.userData;const p=t*.4+u.ph;b.position.set(u.c.x+Math.sin(p)*4,u.c.y+Math.sin(p*2.3)*.6,u.c.z+Math.cos(p*.8)*4);const fl=Math.sin(t*18+u.ph)*.9;u.w1.rotation.z=fl;u['w-1'].rotation.z=-fl;b.rotation.y=-p});
