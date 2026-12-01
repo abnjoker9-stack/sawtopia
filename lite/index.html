@@ -89,7 +89,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#cfe8d0;font-family:
 #rbg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(18px)}
 .rimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backface-visibility:hidden;will-change:transform,opacity;pointer-events:none;-webkit-user-drag:none}
 @media (min-aspect-ratio:4/5){.rimg{object-fit:contain}}
-#warm{position:absolute;inset:0;background:#7a4a2a;mix-blend-mode:multiply;opacity:0;pointer-events:none;z-index:3}
+#warm{position:absolute;inset:0;background:#1c2350;mix-blend-mode:multiply;opacity:0;pointer-events:none;z-index:3}
+#glow{position:absolute;inset:0;background:radial-gradient(ellipse 55% 38% at 50% 30%,rgba(255,196,120,.55),rgba(255,170,110,.18) 55%,transparent 80%);mix-blend-mode:screen;opacity:0;pointer-events:none;z-index:4}
 #rback{position:fixed;left:50%;transform:translateX(-50%);bottom:74px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 58px);z-index:4;display:none}
 </style>
 </head>
@@ -103,9 +104,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#cfe8d0;font-family:
 <div id="hot"></div>
 <div id="tag"><div class="fl"><div class="rib"><div class="bow"><i></i><i></i><b></b></div>𝖲𝖺𝖶  ౨ৎ ˚₊‧<div class="shine"></div><span class="sp" style="left:-14px;top:2px;color:#fff3a8;animation-delay:0s;font-size:12px">✦</span><span class="sp" style="left:-10px;top:32px;color:#d9c2ff;animation-delay:.6s;font-size:10px">✦</span><span class="sp" style="left:-26px;top:-6px;color:#ffd1e6;animation-delay:1.1s;font-size:9px">✦</span><span class="sp" style="left:118%;top:4px;color:#d9c2ff;animation-delay:.3s;font-size:12px">✦</span><span class="sp" style="left:112%;top:30px;color:#fff3a8;animation-delay:.9s;font-size:10px">✦</span><span class="sp" style="left:20%;top:-26px;color:#ffffff;animation-delay:1.4s;font-size:9px">✦</span><span class="sp" style="left:78%;top:-24px;color:#fff3a8;animation-delay:.4s;font-size:10px">✦</span><span class="sp" style="left:40%;top:40px;color:#d9c2ff;animation-delay:1.2s;font-size:8px">✦</span><span class="sp" style="left:66%;top:38px;color:#ffd1e6;animation-delay:.7s;font-size:9px">✦</span></div></div></div>
 
-<div id="room"><div id="rbg"></div><img class="rimg" id="R0" alt="" draggable="false"><img class="rimg" id="R1" alt="" draggable="false"><div id="warm"></div></div>
+<div id="room"><div id="rbg"></div><img class="rimg" id="R0" alt="" draggable="false"><img class="rimg" id="R1" alt="" draggable="false"><div id="warm"></div><div id="glow"></div></div>
 
-<div id="top"><div id="tl"><div id="title">SawTopia</div><button id="sbtn" title="Find a house"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="2.6"/><path d="M15 15l5.5 5.5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></div><div id="right"><button class="ib off" id="bMusic" title="Music">🎵</button><a id="sub" href="https://www.youtube.com/" target="_blank" rel="noopener"><svg class="st" viewBox="0 0 40 40"><path d="M20 2l5.3 11.2 12.2 1.6-9 8.4 2.3 12.1L20 29.4 9.2 35.3l2.3-12.1-9-8.4 12.2-1.6z" fill="#ff6f93" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><g fill="#fff6c8"><ellipse cx="15" cy="17" rx="1.1" ry="1.6"/><ellipse cx="25" cy="17" rx="1.1" ry="1.6"/><ellipse cx="20" cy="23" rx="1.1" ry="1.6"/><ellipse cx="14" cy="26" rx="1.1" ry="1.6"/><ellipse cx="26" cy="26" rx="1.1" ry="1.6"/></g><path d="M16 6c2-3 6-3 8 0-2 1-6 1-8 0z" fill="#6fc06a"/></svg><span class="lbl">▶ Subscribe</span></a></div></div>
+<div id="top"><div id="tl"><div id="title">SawTopia</div><button id="sbtn" title="Find a house"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="2.6"/><path d="M15 15l5.5 5.5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></div><div id="right"><button class="ib" id="bTime" title="Day / Night">🌙</button><button class="ib off" id="bMusic" title="Music">🎵</button><a id="sub" href="https://www.youtube.com/" target="_blank" rel="noopener"><svg class="st" viewBox="0 0 40 40"><path d="M20 2l5.3 11.2 12.2 1.6-9 8.4 2.3 12.1L20 29.4 9.2 35.3l2.3-12.1-9-8.4 12.2-1.6z" fill="#ff6f93" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><g fill="#fff6c8"><ellipse cx="15" cy="17" rx="1.1" ry="1.6"/><ellipse cx="25" cy="17" rx="1.1" ry="1.6"/><ellipse cx="20" cy="23" rx="1.1" ry="1.6"/><ellipse cx="14" cy="26" rx="1.1" ry="1.6"/><ellipse cx="26" cy="26" rx="1.1" ry="1.6"/></g><path d="M16 6c2-3 6-3 8 0-2 1-6 1-8 0z" fill="#6fc06a"/></svg><span class="lbl">▶ Subscribe</span></a></div></div>
 <div id="sbox"><div class="r"><input id="sIn" placeholder="Type a name… ♡" autocomplete="off"><button id="sGo">Find</button></div><div id="sMsg"></div></div>
 
 <div id="hint"></div>
@@ -262,8 +263,8 @@ room.addEventListener('pointerup',function(e){if(!rs)return;var dx=e.clientX-rs.
 addEventListener('keydown',function(e){if(e.target===sIn)return;if(mode==='room'){if(e.key==='ArrowRight')rstep(1);if(e.key==='ArrowLeft')rstep(-1)}else if(mode==='village'){if(e.key==='ArrowRight')ring(1);if(e.key==='ArrowLeft')ring(-1)}});
 
 // ---------- day / night ----------
-var N=0;
-function nightness(){var d=new Date(),h=d.getHours()+d.getMinutes()/60,sm=function(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+var N=0,forced=(/[?&]t=(day|night)/.exec(location.search)||[])[1]||null;
+function nightness(){if(forced)return forced==='night'?1:0;var d=new Date(),h=d.getHours()+d.getMinutes()/60,sm=function(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
  return h<12?1-sm(5.5,6.5,h):sm(17.5,18.5,h)}
 (function(){var s='',i;for(i=0;i<26;i++)s+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*92).toFixed(1)+'%;animation-delay:'+(Math.random()*3).toFixed(2)+'s;animation-duration:'+(2+Math.random()*3).toFixed(2)+'s"></i>';sky.innerHTML=s;
  s='';for(i=0;i<12;i++)s+='<i style="left:'+(5+Math.random()*90).toFixed(1)+'%;top:'+(35+Math.random()*58).toFixed(1)+'%;--x:'+((Math.random()-.5)*120).toFixed(0)+'px;--y:'+((Math.random()-.5)*80).toFixed(0)+'px;--d:'+(9+Math.random()*8).toFixed(1)+'s;--b:'+(2+Math.random()*2.5).toFixed(1)+'s;animation-delay:-'+(Math.random()*9).toFixed(1)+'s,-'+(Math.random()*3).toFixed(1)+'s"></i>';$('ffs').innerHTML=s})();
@@ -271,8 +272,9 @@ function dayNight(){N=nightness();var out=mode!=='room';
  $('night').style.opacity=out?(.6*N).toFixed(3):0;
  var f=N>.01?'brightness('+(1-.25*N).toFixed(3)+') saturate('+(1-.15*N).toFixed(3)+')':'';L[0].el.style.filter=L[1].el.style.filter=f;
  $('ffs').style.display=out&&N>.5?'block':'none';$('ffs').style.opacity=N;
- $('warm').style.opacity=(.22*N).toFixed(3);overlays();if(A.ac)A.upd()}
+ $('warm').style.opacity=(.62*N).toFixed(3);$('glow').style.opacity=(.9*N).toFixed(3);R[0].style.filter=R[1].style.filter=N>.01?'brightness('+(1-.4*N).toFixed(3)+') saturate('+(1-.2*N).toFixed(3)+')':'';$('bTime').textContent=N>=.5?'☀️':'🌙';overlays();if(A.ac)A.upd()}
 setInterval(dayNight,60000);
+$('bTime').onclick=function(e){e.stopPropagation();forced=N>=.5?'day':'night';var o=document.documentElement;o.style.transition='filter .4s';dayNight();if(A.ac)A.upd()};
 
 // ---------- audio ----------
 var A={on:false,started:false,upd:function(){}};
