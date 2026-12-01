@@ -18,6 +18,15 @@ canvas{display:block}
 #right{display:flex;gap:8px}
 #card{position:fixed;left:12px;right:12px;bottom:14px;background:rgba(255,248,240,.96);border-radius:22px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:6;transform:translateY(140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
 #card.show{transform:none}
+#peek{position:fixed;right:18px;width:150px;z-index:5;pointer-events:none;opacity:0;transform:translateY(60px) scale(.9);transition:opacity .5s,transform .7s cubic-bezier(.2,1.3,.4,1)}
+#peek.show{opacity:1;transform:none}
+#peek img{width:100%;display:block;filter:drop-shadow(0 0 10px rgba(255,190,230,.95)) drop-shadow(0 0 22px rgba(210,180,255,.7));animation:pf 3.2s ease-in-out infinite}
+@keyframes pf{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#peek .orb{position:absolute;left:50%;top:38%;width:190px;height:190px;margin:-95px 0 0 -95px;animation:spin 7s linear infinite}
+#peek .orb.o2{width:150px;height:150px;margin:-75px 0 0 -75px;animation-duration:5s;animation-direction:reverse}
+#peek .orb span{position:absolute;font-size:14px;text-shadow:0 0 8px #fff;animation:tw 1.6s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 #card h2{font-size:24px;line-height:1.1}
 #card p{font-size:15px;margin:4px 0 10px;line-height:1.35}
 #card .row{display:flex;gap:8px}
@@ -52,6 +61,7 @@ canvas{display:block}
 <div id="tag"><div class="rib"><div class="bow"><i></i><i></i><b></b></div>𝖲𝖺𝖶  ౨ৎ ˚₊‧<div class="shine"></div><span class="sp" style="left:-14px;top:2px;color:#fff3a8;animation-delay:0s;font-size:12px">✦</span><span class="sp" style="left:-10px;top:32px;color:#d9c2ff;animation-delay:.6s;font-size:10px">✦</span><span class="sp" style="left:-26px;top:-6px;color:#ffd1e6;animation-delay:1.1s;font-size:9px">✦</span><span class="sp" style="left:118%;top:4px;color:#d9c2ff;animation-delay:.3s;font-size:12px">✦</span><span class="sp" style="left:112%;top:30px;color:#fff3a8;animation-delay:.9s;font-size:10px">✦</span><span class="sp" style="left:20%;top:-26px;color:#ffffff;animation-delay:1.4s;font-size:9px">✦</span><span class="sp" style="left:78%;top:-24px;color:#fff3a8;animation-delay:.4s;font-size:10px">✦</span><span class="sp" style="left:40%;top:40px;color:#d9c2ff;animation-delay:1.2s;font-size:8px">✦</span><span class="sp" style="left:66%;top:38px;color:#ffd1e6;animation-delay:.7s;font-size:9px">✦</span></div></div>
 <div id="hint">Tap a house 🏡 · drag to move · pinch to zoom</div>
 <a id="sub" href="https://www.youtube.com/" target="_blank" rel="noopener">▶ Subscribe</a>
+<div id="peek"><div class="orb o1"><span style="left:100%;top:50%;color:#fff3a8;animation-delay:0.00s">✦</span><span style="left:85%;top:85%;color:#ffc7e0;animation-delay:0.27s">✦</span><span style="left:50%;top:100%;color:#e0ccff;animation-delay:0.54s">✦</span><span style="left:15%;top:85%;color:#fff3a8;animation-delay:0.81s">✦</span><span style="left:0%;top:50%;color:#ffc7e0;animation-delay:1.08s">✦</span><span style="left:15%;top:15%;color:#e0ccff;animation-delay:1.35s">✦</span><span style="left:50%;top:0%;color:#fff3a8;animation-delay:0.02s">✦</span><span style="left:85%;top:15%;color:#ffc7e0;animation-delay:0.29s">✦</span></div><div class="orb o2"><span style="left:100%;top:50%;color:#ffffff;animation-delay:0.50s">✦</span><span style="left:65%;top:98%;color:#fff3a8;animation-delay:0.77s">✦</span><span style="left:10%;top:79%;color:#ffc7e0;animation-delay:1.04s">✦</span><span style="left:10%;top:21%;color:#ffffff;animation-delay:1.31s">✦</span><span style="left:65%;top:2%;color:#fff3a8;animation-delay:1.58s">✦</span></div><img src="saw_peek.png" alt=""></div>
 <div id="card"><h2 id="cName"></h2><p id="cStory" style="white-space:pre-line"></p><div class="row"><button class="btn pink" id="cEnter">Come On In &lt;3</button><button class="btn light" id="cClose">NOPE</button></div></div>
 
 <script>
@@ -277,8 +287,13 @@ R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-dow
  mv.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mv,inside?icam:cam);
  if(inside)return;const hit=ray.intersectObjects(clickables,true)[0];if(hit){const g=hit.object.userData.house;openCard(g.userData.res)}else closeCard()});
 let cur=null;const card=document.getElementById('card');
-function openCard(r){cur=r;document.getElementById('cName').textContent=r.name;document.getElementById('cStory').textContent=r.story;card.classList.add('show');document.getElementById('hint').style.opacity=0;document.getElementById('sub').style.display='none'}
-function closeCard(){card.classList.remove('show');document.getElementById('sub').style.display=''}
+function magic(){try{const ac=A.ac||(A.ac2=A.ac2||new(window.AudioContext||window.webkitAudioContext)());if(ac.state==='suspended')ac.resume();const t=ac.currentTime+.02;const out=ac.createGain();out.gain.value=.22;out.connect(ac.destination);
+const dl=ac.createDelay();dl.delayTime.value=.23;const fb=ac.createGain();fb.gain.value=.42;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(out);
+const pad=ac.createOscillator(),pad2=ac.createOscillator(),pg=ac.createGain();pad.type='sine';pad2.type='sine';pad.frequency.value=261.6;pad2.frequency.value=392.4;pg.gain.setValueAtTime(0,t);pg.gain.linearRampToValueAtTime(.18,t+.6);pg.gain.exponentialRampToValueAtTime(.001,t+2.6);pad.connect(pg);pad2.connect(pg);pg.connect(out);pad.start(t);pad2.start(t);pad.stop(t+2.7);pad2.stop(t+2.7);
+[523.3,659.3,740,784,987.8,1174.7,1568,1975.5].forEach((f,i)=>{const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.76;const tt=t+i*.085;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.16,tt+.01);g.gain.exponentialRampToValueAtTime(.001,tt+1.4);const g2=ac.createGain();g2.gain.value=.25;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(out);g.connect(dl);o.start(tt);o2.start(tt);o.stop(tt+1.5);o2.stop(tt+1.5)});}catch(e){}}
+function placePeek(){const pk=document.getElementById('peek');pk.style.bottom=(innerHeight-card.offsetTop-34)+'px';}
+function openCard(r){cur=r;setTimeout(()=>{placePeek();document.getElementById('peek').classList.add('show')},60);magic();document.getElementById('cName').textContent=r.name;document.getElementById('cStory').textContent=r.story;card.classList.add('show');document.getElementById('hint').style.opacity=0;document.getElementById('sub').style.display='none'}
+function closeCard(){card.classList.remove('show');document.getElementById('peek').classList.remove('show');document.getElementById('sub').style.display=''}
 document.getElementById('cClose').onclick=closeCard;
 
 // ---------- interior ----------
