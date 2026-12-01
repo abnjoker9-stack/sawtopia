@@ -40,7 +40,11 @@ canvas{display:block}
 <a id="sub" href="https://www.youtube.com/" target="_blank" rel="noopener">▶ Subscribe</a>
 <div id="card"><h2 id="cName"></h2><p id="cStory"></p><div class="row"><button class="btn pink" id="cEnter">Enter house</button><button class="btn light" id="cClose">Close</button></div></div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>
+window.addEventListener('error',function(e){var l=document.getElementById('load');if(l){l.querySelector('span').textContent='oops: '+(e.message||'error');}});
+setTimeout(function(){var l=document.getElementById('load');if(l&&document.getElementById('load').querySelector('span').textContent.indexOf('oops')<0)l.querySelector('span').textContent='still loading… check your connection';},12000);
+</script>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -51,7 +55,7 @@ const RESIDENTS=[
 ];
 
 // ---------- renderer / scene ----------
-const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+let R;try{R=new THREE.WebGLRenderer({antialias:true});}catch(e){document.querySelector('#load span').textContent='Your browser needs WebGL to show the village';throw e;}
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 document.body.appendChild(R.domElement);
